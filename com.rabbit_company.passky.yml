@@ -1,61 +1,46 @@
-app-id: com.rabbit_company.passky
-runtime: org.freedesktop.Platform
-runtime-version: "25.08"
-sdk: org.freedesktop.Sdk
-base: org.electronjs.Electron2.BaseApp
-base-version: "25.08"
+# The Flathub manifest. `bun run flatpak` pins it to the published GitHub
+# release and writes generated-sources.json next to it.
+id: com.rabbit_company.passky
+runtime: org.gnome.Platform
+runtime-version: "51"
+sdk: org.gnome.Sdk
 sdk-extensions:
-  - org.freedesktop.Sdk.Extension.node24
-command: run.sh
-separate-locales: false
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: passky
 finish-args:
   - --share=ipc
+  - --share=network
   - --socket=wayland
   - --socket=fallback-x11
-  - --share=network
-  - --device=dri
-  - --filesystem=xdg-documents
-  - --filesystem=xdg-download
-build-options:
-  append-path: /usr/lib/sdk/node24/bin
-  env:
-    NPM_CONFIG_LOGLEVEL: info
+  # Security keys and YubiKeys over USB
+  - --device=all
+  # Fingerprint unlock
+  - --system-talk-name=net.reactivated.Fprint
 modules:
   - name: passky
     buildsystem: simple
     build-options:
+      no-debuginfo: true
+      append-path: /usr/lib/sdk/rust-stable/bin
       env:
-        XDG_CACHE_HOME: /run/build/passky/flatpak-node/cache
-        npm_config_cache: /run/build/passky/flatpak-node/npm-cache
-        npm_config_nodedir: "/usr/lib/sdk/node24"
-        npm_config_offline: "true"
-    subdir: main
-    sources:
-      - type: archive
-        url: https://github.com/Rabbit-Company/Passky-Desktop/archive/v8.1.3.tar.gz
-        sha256: 2c6034188f8368ee1d39b3884360e0579b636d44e5b2e6027abb6398ba0d49dc
-        dest: main
-      - generated-sources.json
-      - type: file
-        path: com.rabbit_company.passky.metainfo.xml
-      - type: file
-        path: com.rabbit_company.passky.desktop
-      - type: file
-        path: com.rabbit_company.passky.svg
-      - type: file
-        path: com.rabbit_company.passky.png
-      - type: script
-        dest-filename: run.sh
-        commands:
-          - zypak-wrapper.sh /app/main/passky "$@"
+        CARGO_HOME: /run/build/passky/cargo
+        CARGO_NET_OFFLINE: "true"
     build-commands:
-      - jq '.build.linux.target="dir"' <<<$(<package.json) > package.json
-      - "HOME=$PWD yarn config --offline set yarn-offline-mirror $FLATPAK_BUILDER_BUILDDIR/flatpak-node/yarn-mirror"
-      - yarn install --offline
-      - yarn run build
-      - cp -a dist/linux*unpacked /app/main
-      - install -Dm755 -t /app/bin/ ../run.sh
-      - install -D -m644 -t /app/share/applications ../com.rabbit_company.passky.desktop
-      - install -D -m644 -t /app/share/icons/hicolor/128x128/apps ../com.rabbit_company.passky.png
-      - install -D -m644 -t /app/share/icons/hicolor/scalable/apps ../com.rabbit_company.passky.svg
-      - install -D -m644 -t /app/share/metainfo ../com.rabbit_company.passky.metainfo.xml
+      - cargo build --offline --release --locked --features tauri/custom-protocol --manifest-path src-tauri/Cargo.toml
+      - install -Dm755 src-tauri/target/release/passky /app/bin/passky
+      - install -Dm644 flatpak/com.rabbit_company.passky.desktop /app/share/applications/com.rabbit_company.passky.desktop
+      - install -Dm644 flatpak/com.rabbit_company.passky.metainfo.xml /app/share/metainfo/com.rabbit_company.passky.metainfo.xml
+      - install -Dm644 flatpak/com.rabbit_company.passky.svg /app/share/icons/hicolor/scalable/apps/com.rabbit_company.passky.svg
+      - install -Dm644 src-tauri/icons/128x128.png /app/share/icons/hicolor/128x128/apps/com.rabbit_company.passky.png
+      - install -Dm644 src-tauri/icons/128x128@2x.png /app/share/icons/hicolor/256x256/apps/com.rabbit_company.passky.png
+    sources:
+      - type: git
+        url: https://github.com/Rabbit-Company/Passky-Client.git
+        tag: v10.0.1
+        commit: "6f0232687f4a14b681362820b1fee099a988f687"
+      # The web app the window shows, built by the release workflow.
+      - type: archive
+        url: https://github.com/Rabbit-Company/Passky-Client/releases/download/v10.0.1/Passky_10.0.1_frontend.tar.gz
+        sha256: "fba869c9394c19d011bf89ca670652b6cb6f0559f03c52247b84d8a4bf7c8d06"
+        dest: dist/app
+      - generated-sources.json
