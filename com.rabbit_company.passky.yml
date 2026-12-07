@@ -36,11 +36,11 @@ modules:
     sources:
       - type: git
         url: https://github.com/Rabbit-Company/Passky-Client.git
-        tag: v10.1.0
-        commit: "d8aa7944b7bb7f876f282dbf9ab87b63dc330425"
+        tag: v10.2.0
+        commit: "9209d171a637cd408583e23011b08c4571f7a216"
       # The web app the window shows, built by the release workflow.
       - type: archive
-        url: https://github.com/Rabbit-Company/Passky-Client/releases/download/v10.1.0/Passky_10.1.0_frontend.tar.gz
-        sha256: "20cb99ce7fd38ec5b148b104e8f58ebbfd2949716095adc9f792a836fddc9da6"
+        url: https://github.com/Rabbit-Company/Passky-Client/releases/download/v10.2.0/Passky_10.2.0_frontend.tar.gz
+        sha256: "1ec5a551b0c616efd61ee43091123b7d96c0f58938e3f7a8f84d0411310829b8"
         dest: dist/app
       - generated-sources.json
